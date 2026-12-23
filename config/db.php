@@ -13,6 +13,8 @@ define('DB_PORT', getenv('DB_PORT') ?: '3306');
 define('DB_NAME', getenv('DB_NAME') ?: 'interviewedge');
 define('DB_USER', getenv('DB_USER') ?: 'root');
 define('DB_PASS', getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : '');
+define('DB_SSL', filter_var(getenv('DB_SSL'), FILTER_VALIDATE_BOOLEAN));
+define('DB_SSL_CA', getenv('DB_SSL_CA') ?: '/etc/ssl/certs/ca-certificates.crt');
 
 /**
  * Returns a PDO database connection instance.
@@ -34,6 +36,11 @@ function getDB() {
         PDO::ATTR_EMULATE_PREPARES   => false,
     ];
 
+    if (DB_SSL) {
+        $options[PDO::MYSQL_ATTR_SSL_CA] = DB_SSL_CA;
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+    }
+
     try {
         $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=" . $charset;
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
@@ -52,7 +59,7 @@ function getDB() {
                 http_response_code(500);
                 header('Content-Type: application/json; charset=utf-8');
                 echo json_encode([
-                    'error' => 'Database connection failed. Ensure MySQL is running in XAMPP: ' . $createEx->getMessage()
+                    'error' => 'Database connection failed: ' . $createEx->getMessage()
                 ]);
                 exit;
             }
@@ -60,7 +67,7 @@ function getDB() {
             http_response_code(500);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
-                'error' => 'Cannot connect to MySQL database: ' . $e->getMessage() . '. Please verify MySQL is running in XAMPP Control Panel.'
+                'error' => 'Cannot connect to MySQL database: ' . $e->getMessage()
             ]);
             exit;
         }
